@@ -1,0 +1,53 @@
+// ---------------------------------------------------------------
+// Date table (Modeling > New table), marked as date table on Date
+// Relationship: 'Online Retail'[InvoiceDay] (many) -> 'Date'[Date] (one), single direction
+// ---------------------------------------------------------------
+Date =
+ADDCOLUMNS (
+    CALENDAR ( DATE ( 2010, 12, 1 ), DATE ( 2011, 12, 31 ) ),
+    "Year", YEAR ( [Date] ),
+    "Month Number", MONTH ( [Date] ),
+    "Month Name", FORMAT ( [Date], "MMM" ),
+    "Year Month", FORMAT ( [Date], "YYYY-MM" ),
+    "Month Start Date", DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 )
+)
+
+// ---------------------------------------------------------------
+// Calculated column on 'Online Retail' (Modeling > New column)
+// Customer IDs as text so they sit on an axis instead of being summed
+// ---------------------------------------------------------------
+Customer =
+IF (
+    ISBLANK ( 'Online Retail'[CustomerID] ),
+    "Unknown",
+    FORMAT ( 'Online Retail'[CustomerID], "0" )
+)
+
+// ---------------------------------------------------------------
+// Measures (Modeling > New measure)
+// ---------------------------------------------------------------
+Total Revenue = SUM ( 'Online Retail'[Revenue] )
+
+Total Quantity = SUM ( 'Online Retail'[Quantity] )
+
+Total Orders = DISTINCTCOUNT ( 'Online Retail'[InvoiceNo] )
+
+Total Customers = DISTINCTCOUNT ( 'Online Retail'[CustomerID] )
+
+Avg Order Value = DIVIDE ( [Total Revenue], [Total Orders] )
+
+// Country visuals without the United Kingdom (KEEPFILTERS keeps the chart's own filter)
+Revenue Excl UK =
+CALCULATE ( [Total Revenue], KEEPFILTERS ( 'Online Retail'[Country] <> "United Kingdom" ) )
+
+Quantity Excl UK =
+CALCULATE ( [Total Quantity], KEEPFILTERS ( 'Online Retail'[Country] <> "United Kingdom" ) )
+
+// Top customers without the rows that have no customer ID
+Revenue Known Customers =
+CALCULATE ( [Total Revenue], KEEPFILTERS ( 'Online Retail'[Customer] <> "Unknown" ) )
+
+// Month on month change
+Revenue MoM % =
+VAR PrevMonth = CALCULATE ( [Total Revenue], DATEADD ( 'Date'[Date], -1, MONTH ) )
+RETURN DIVIDE ( [Total Revenue] - PrevMonth, PrevMonth )
